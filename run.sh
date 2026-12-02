@@ -14,6 +14,8 @@ source .env
 set +a
 
 if [ -x .venv/bin/python ]; then
+    # 让子进程能找到 .venv 里的 whisper、yt-dlp 等命令
+    export PATH="$PWD/.venv/bin:$PATH"
     # VPS：Chromium 由 vps/install.sh 装在仓库内 .pw-browsers/
     [ -d .pw-browsers ] && export PLAYWRIGHT_BROWSERS_PATH="$PWD/.pw-browsers"
     exec .venv/bin/python bot.py
