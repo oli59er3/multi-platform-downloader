@@ -16,3 +16,4 @@ x-cookies.txt
 venv/
 *.bak
 /video-transcript-bot/
+.claude/settings.local.json
