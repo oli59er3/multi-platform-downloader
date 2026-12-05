@@ -16,7 +16,7 @@ VPS 没有显示器：X 的有头浏览器兜底自动退回 headless（`DISPLAY
 ## 部署（Ubuntu / Debian）
 
 ```bash
-sudo git clone https://github.com/xx0x0/video-transcript-bot.git /opt/douyin-bot
+sudo git clone https://github.com/oli59er3/multi-platform-downloader.git /opt/douyin-bot
 sudo chown -R $USER /opt/douyin-bot
 cd /opt/douyin-bot && sudo bash vps/install.sh   # ffmpeg + 中文字体 + venv + 精简依赖 + Chromium + systemd；自动生成 .env（转文案关、截图开）
 nano .env                                       # 填 BOT_TOKEN、ALLOWED_USER

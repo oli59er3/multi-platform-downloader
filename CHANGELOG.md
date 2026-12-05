@@ -2,6 +2,20 @@
 
 本文件记录 douyin-bot 的重要变更。日期格式 YYYY-MM-DD。
 
+## [2026-12-05] Linux：run.sh 不再写死 Mac 的 Python 路径
+
+**现象：** Linux 上没有 `.venv` 时 `./run.sh` 报 `/opt/homebrew/bin/python3.15: 没有那个文件或目录`。
+
+**原因：** run.sh 兜底分支写死了 Homebrew 路径（且版本号误写成 3.15，文档是 3.11）。
+
+**改动：**
+- run.sh：没有 `.venv` 时依次找 `/opt/homebrew/bin/python3.11` → `python3.11` → `python3`，都没有则提示去建 `.venv` 并退出。
+- README：系统要求注明支持 Linux；开机自启分 Linux（systemd，含 status / 日志 / 重启命令）和 macOS（launchd）；常见问题补 Linux 处理方式。
+- vps/README.md：clone 地址改成本仓库。
+
+**验证：** `bash -n run.sh` 通过；在临时目录用假 bot.py 跑 run.sh，无 `.venv` 时由 `/usr/bin/python3` 启动。线上 systemd 服务（直接用 `.venv/bin/python`）不受影响。
+**未验证：** Mac 上的兜底分支（本次在 Linux 上改）。
+
 ## [2026-11-17] 小红书国际版 rednote.com：分享页解析 + 图文 + 无头浏览器过游客墙
 
 **现象：** VPS 收到 `www.rednote.com/discovery/item/...?xsec_source=pc_search` 链接，回了一张 rednote 登录页截图。

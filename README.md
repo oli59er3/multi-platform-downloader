@@ -61,7 +61,7 @@ A Telegram bot that downloads videos from Douyin, X/Twitter, Xiaohongshu/rednote
 
 ## 📋 系统要求
 
-- macOS（Apple Silicon 推荐，M1/M2/M3/M4）
+- macOS（Apple Silicon 推荐，M1/M2/M3/M4）；或 Linux（Ubuntu / Debian，一键部署见 [`vps/README.md`](vps/README.md)）
 - Python 3.11（项目按 3.11 开发和测试，**不建议用更新的版本**，部分依赖可能装不上）
 - 开启转文案：16GB 内存以上；关闭转文案（`ENABLE_TRANSCRIBE=0`）：无特别要求
 
@@ -279,7 +279,7 @@ chmod +x run.sh
 
 | 现象 | 原因 / 处理 |
 | --- | --- |
-| `./run.sh: ... python3.11: No such file or directory` | 没装 Python 3.11，也没有 `.venv`。按第 2、3 步装 |
+| `./run.sh: ... python3.11: No such file or directory` / `❌ 找不到 Python` | 没有 `.venv`。Mac 按第 2、3 步装；Linux 运行 `sudo bash vps/install.sh` |
 | `error: externally-managed-environment` | 不能直接 pip 装到 Homebrew 的 Python。按第 3 步用虚拟环境 `.venv` |
 | `brew install` 报 `the bottle needs the Xcode Command Line Tools` | 按第 0 步装命令行工具 |
 | `ModuleNotFoundError: No module named 'xxx'` | 缺依赖：`.venv/bin/python -m pip install xxx` |
@@ -337,6 +337,22 @@ Telegram 在中国大陆被封锁，Bot 需要连接 `api.telegram.org`，**必�
 ---
 
 ## ⚙️ 开机自启
+
+### Linux（systemd）
+
+`sudo bash vps/install.sh` 会装好 `.venv` 和依赖，并注册 `douyin-bot` 服务（详见 [`vps/README.md`](vps/README.md)）。服务在后台常驻，不会自己"结束"：
+
+| 操作 | 命令 |
+| --- | --- |
+| 启动 / 重启 / 停止 | `sudo systemctl start douyin-bot` / `restart` / `stop`（成功时没有任何输出，这是正常的） |
+| 看是否在运行 | `systemctl status douyin-bot`，`Active: active (running)` 就是在跑 |
+| 实时看日志 | `journalctl -u douyin-bot -f`（`Ctrl+C` 只退出日志，不会停 Bot） |
+| 开机自启 | `sudo systemctl enable douyin-bot` |
+| 更新代码 | `cd /opt/douyin-bot && git pull && sudo systemctl restart douyin-bot` |
+
+服务在跑时不要再手动 `./run.sh`，同一个 Token 只能有一个程序在线。
+
+### macOS（launchd）
 
 用 `run.sh` 启动，这样会自动加载 `.env`、使用 `.venv` 里的依赖，并把 `.venv/bin` 加进 `PATH`：
 
