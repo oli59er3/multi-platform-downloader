@@ -4,6 +4,8 @@ from telegram import Update, InputMediaPhoto
 from telegram.error import NetworkError, TimedOut, BadRequest
 from telegram.ext import ApplicationBuilder, MessageHandler, filters, ContextTypes
 from PIL import Image
+# systemd 下 stdout 是管道，默认块缓冲：print 攒几 KB 才进 journal，排查时看不到最新日志
+sys.stdout.reconfigure(line_buffering=True)
 # playwright 按需在函数内 import：ENABLE_SCREENSHOT=0 的机器不用装
 
 # 从环境变量读取（由 run.sh 加载 .env 注入）
@@ -550,7 +552,7 @@ async def handle(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # 白名单检查
     user = update.message.from_user
     chat_id = update.message.chat.id
-    print(f"收到消息 - 用户：{user.username or user.first_name}（ID:{user.id}）群：{chat_id}")
+    print(f"收到消息 - 用户：{user.username or user.first_name}（ID:{user.id}）群：{chat_id} 内容：{update.message.text[:200]!r}")
     if chat_id not in ALLOWED_GROUPS and user.id not in ALLOWED_USERS:
         return
 

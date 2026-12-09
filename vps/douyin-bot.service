@@ -12,6 +12,8 @@ EnvironmentFile=__APP_DIR__/.env
 Environment=PATH=__APP_DIR__/.venv/bin:/usr/local/bin:/usr/bin:/bin
 # Playwright 的 Chromium 由 install.sh 装在仓库内（不放 ~/.cache，和运行用户无关）
 Environment=PLAYWRIGHT_BROWSERS_PATH=__APP_DIR__/.pw-browsers
+# print 立即写入 journal，不然日志要攒满缓冲区才出现
+Environment=PYTHONUNBUFFERED=1
 ExecStart=__APP_DIR__/.venv/bin/python __APP_DIR__/bot.py
 Restart=always
 RestartSec=10

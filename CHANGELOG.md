@@ -2,6 +2,19 @@
 
 本文件记录 douyin-bot 的重要变更。日期格式 YYYY-MM-DD。
 
+## [2026-12-09] 日志实时写入 journal，并记录收到的消息内容
+
+**现象：** 排查"文章截图里的图显示不出"时，`journalctl -u douyin-bot` 最后一条停在 10:31，但 bot 18:10 还在下载；日志里也没有链接，无法复现。
+
+**原因：** systemd 下 stdout 是管道，Python 默认块缓冲，print 攒满几 KB 才写入 journal（重启/被杀时还会丢）；"收到消息"那行只打印用户和群号。
+
+**改动：**
+- bot.py：启动时 `sys.stdout.reconfigure(line_buffering=True)`；"收到消息"日志追加消息内容（前 200 字）。
+- vps/douyin-bot.service：加 `Environment=PYTHONUNBUFFERED=1`。
+
+**验证：** `py_compile` 通过。
+**未验证：** 线上重启后的日志效果（需 sudo 重启服务）。
+
 ## [2026-12-05] Linux：run.sh 不再写死 Mac 的 Python 路径
 
 **现象：** Linux 上没有 `.venv` 时 `./run.sh` 报 `/opt/homebrew/bin/python3.15: 没有那个文件或目录`。
