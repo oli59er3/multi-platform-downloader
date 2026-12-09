@@ -2,16 +2,17 @@
 
 本文件记录 douyin-bot 的重要变更。日期格式 YYYY-MM-DD。
 
-## [2026-12-09] 转发的消息不再解析链接
+## [2026-12-09] 转发 bot 自己发出的结果不再解析链接
 
 **现象：** 把 bot 发出的结果（带 🔗 链接）转发到群里，bot 又解析一遍。
 
 **原因：** `handle()` 只要消息文本里有链接就处理，没区分转发消息。
 
-**改动：** bot.py：`update.message.forward_origin` 不为空时直接跳过（日志记 `[skip 转发消息]`）。
+**改动：** bot.py：`forward_origin.sender_user.id == bot.id`（原发送者是本 bot）时跳过，日志记 `[skip 转发的 bot 消息]`；别人的转发照常解析。
+Pyrogram 发大视频用同一个 bot_token，原发送者同样是本 bot。
 
-**验证：** `py_compile` 通过；python-telegram-bot 22.8 的 Message 有 `forward_origin` 字段。
-**未验证：** 线上实际转发一条消息（需重启服务后测）。
+**验证：** `py_compile` 通过；构造 MessageOriginUser(本 bot) 判定为跳过，MessageOriginChannel 不跳过。
+**未验证：** 线上实际转发（需重启服务后测）。
 
 ## [2026-12-09] X 长文（Article）截图卡片显示文中插图
 
