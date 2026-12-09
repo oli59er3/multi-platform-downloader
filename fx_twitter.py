@@ -38,10 +38,50 @@ def _api_get(tid: str, timeout: int) -> Optional[dict]:
 
 
 def _article_text(article: dict) -> str:
-    """文章正文：content.blocks 逐块拼接，空时退回 preview_text。"""
+    """文章正文：content.blocks 逐块拼接（跳过 atomic 媒体块），空时退回 preview_text。"""
     blocks = ((article.get("content") or {}).get("blocks")) or []
-    text = "\n\n".join(b.get("text", "") for b in blocks).strip()
+    text = "\n\n".join(b.get("text", "") for b in blocks if b.get("type") != "atomic").strip()
     return text or (article.get("preview_text") or "").strip()
+
+
+def _article_segments(article: dict) -> list:
+    """文章正文按原顺序切成段：[{'type':'text','text':..} | {'type':'image','url':..,'video':bool}]。
+    文中插图/视频是 atomic 块（text 只有空格），图地址要经
+    entityRanges.key → content.entityMap → mediaItems.mediaId → article.media_entities 查到。
+    """
+    content = article.get("content") or {}
+    em = content.get("entityMap") or {}
+    if isinstance(em, list):  # FxTwitter 给的是 [{key, value}]
+        em = {str(e.get("key")): e.get("value") or {} for e in em}
+    media = {}
+    for m in article.get("media_entities") or []:
+        info = m.get("media_info") or {}
+        is_video = info.get("__typename") == "ApiVideo"
+        url = ((info.get("preview_image") or {}).get("original_img_url") if is_video
+               else info.get("original_img_url"))
+        if url:
+            media[str(m.get("media_id"))] = (url, is_video)
+
+    segs, buf = [], []
+    for b in content.get("blocks") or []:
+        if b.get("type") != "atomic":
+            buf.append(b.get("text", ""))
+            continue
+        for r in b.get("entityRanges") or []:
+            ent = em.get(str(r.get("key"))) or {}
+            for item in (ent.get("data") or {}).get("mediaItems") or []:
+                hit = media.get(str(item.get("mediaId")))
+                if not hit:
+                    continue
+                text = "\n\n".join(buf).strip()
+                if text:
+                    segs.append({"type": "text", "text": text})
+                buf = []
+                segs.append({"type": "image", "url": hit[0], "video": hit[1]})
+    text = "\n\n".join(buf).strip()
+    if text:
+        segs.append({"type": "text", "text": text})
+    return segs
 
 
 def _image_urls(tweet: dict) -> list:
@@ -208,8 +248,26 @@ def fetch_x_content(url: str, save_path_prefix: str, timeout: int = DEFAULT_TIME
 
     author = tweet.get("author") or {}
     images = _download_images(_image_urls(tweet), save_path_prefix, timeout)
+    # 文章：文中插图按原位置下载，x_card 渲染到正文对应位置；
+    # 路径也并入 images，bot 现有的清理/搬运兜底逻辑照常覆盖
+    body = None
+    if article:
+        body = _article_segments(article)
+        if not any(sg["type"] == "image" for sg in body):
+            body = None
+        else:
+            n = 0
+            for sg in body:
+                if sg["type"] != "image":
+                    continue
+                n += 1
+                got = _download_images([sg["url"]], f"{save_path_prefix}_inline{n}", timeout)
+                sg["path"] = got[0] if got else None
+                if got:
+                    images.append(got[0])
     return {
         "kind": kind, "title": title, "text": text, "images": images, "quote": quote,
+        "body": body,
         "author": {
             "name": author.get("name") or "",
             "screen_name": author.get("screen_name") or "",

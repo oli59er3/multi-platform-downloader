@@ -2,6 +2,20 @@
 
 本文件记录 douyin-bot 的重要变更。日期格式 YYYY-MM-DD。
 
+## [2026-12-09] X 长文（Article）截图卡片显示文中插图
+
+**现象：** 群里发 X 长文链接（如 `x.com/l_ljq94913/status/2130630601107808688`），回的截图里"成品展示"等位置是空白，文中图片一张都没有。
+
+**原因：** X 链接走 FxTwitter + 本地卡片渲染。文中插图在 `article.content.blocks` 里是 `atomic` 块（text 只有空格），
+图地址要经 `entityRanges.key → entityMap → mediaItems.mediaId → media_entities` 查到；`_article_text` 只拼文字、`_image_urls` 只取封面，插图全丢，只剩空行。
+
+**改动：**
+- fx_twitter.py：新增 `_article_segments`，按原顺序把正文切成文字段/图片段（视频取预览图）；`fetch_x_content` 下载插图，返回 `body`，插图路径并入 `images`（沿用 bot 现有清理逻辑）；`_article_text` 跳过 atomic 块，不再留空行。
+- x_card.py：有 `body` 时文字与插图按原位置渲染，视频预览图左下角标"▶ 视频"；底部媒体区不重复渲染已内嵌的图。
+
+**验证：** 用上述链接在 VPS 上跑 `fetch_x_content` + `render_card`：5 个插图（4 图 + 1 视频预览）按原位置出现在 2 段截图里。第 1、4 张相同是原帖本身重复（X 源图 md5 一致）。
+**未验证：** 超长图文文章超过 8 段截图上限时会截断（原有限制）；线上需重启服务后生效。
+
 ## [2026-12-09] 日志实时写入 journal，并记录收到的消息内容
 
 **现象：** 排查"文章截图里的图显示不出"时，`journalctl -u douyin-bot` 最后一条停在 10:31，但 bot 18:10 还在下载；日志里也没有链接，无法复现。

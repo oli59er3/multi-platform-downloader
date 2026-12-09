@@ -44,6 +44,16 @@ body {
     border: 1px solid #e1e8ed; border-radius: 14px;
     margin-bottom: 10px;
 }
+.inline { position: relative; margin: 14px 0; }
+.inline img {
+    display: block; width: 100%;
+    border: 1px solid #e1e8ed; border-radius: 14px;
+}
+.vtag {
+    position: absolute; left: 12px; bottom: 12px;
+    padding: 4px 10px; border-radius: 8px;
+    background: rgba(0,0,0,.65); color: #fff; font-size: 14px;
+}
 .quote {
     margin-top: 14px; padding: 14px 16px;
     border: 1px solid #e1e8ed; border-radius: 14px;
@@ -85,7 +95,19 @@ def _build_html(info: dict) -> str:
 
     if info.get("title"):
         parts.append(f'<div class="title">{_esc(info["title"])}</div>')
-    if info.get("text"):
+    body = info.get("body")
+    inline = set()
+    if body:
+        # 文章：正文和文中插图按原顺序渲染
+        for sg in body:
+            if sg["type"] == "text":
+                parts.append(f'<div class="text">{_esc(sg["text"])}</div>')
+            elif sg.get("path") and os.path.exists(sg["path"]):
+                inline.add(sg["path"])
+                src = html.escape(os.path.abspath(sg["path"]))
+                tag = '<div class="vtag">▶ 视频</div>' if sg.get("video") else ""
+                parts.append(f'<div class="inline"><img src="file://{src}">{tag}</div>')
+    elif info.get("text"):
         parts.append(f'<div class="text">{_esc(info["text"])}</div>')
 
     quote = info.get("quote")
@@ -98,7 +120,7 @@ def _build_html(info: dict) -> str:
         parts.append(f'<div class="text">{_esc(quote["text"])}</div>')
         parts.append('</div>')
 
-    imgs = [p for p in (info.get("images") or []) if os.path.exists(p)]
+    imgs = [p for p in (info.get("images") or []) if os.path.exists(p) and p not in inline]
     if imgs:
         parts.append('<div class="media">')
         for p in imgs:
