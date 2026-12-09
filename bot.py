@@ -555,6 +555,10 @@ async def handle(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     print(f"收到消息 - 用户：{user.username or user.first_name}（ID:{user.id}）群：{chat_id} 内容：{update.message.text[:200]!r}")
     if chat_id not in ALLOWED_GROUPS and user.id not in ALLOWED_USERS:
         return
+    # 转发来的消息不解析（bot 自己发出的结果带 🔗 链接，转发回来会被重复处理）
+    if update.message.forward_origin:
+        print("[skip 转发消息]")
+        return
 
     # 包装 message，原消息被删时所有 reply_* 自动回退到直发
     msg = SafeMessage(update.message)
