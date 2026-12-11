@@ -36,7 +36,7 @@ journalctl -u douyin-bot -f
 | 已部署机器升级到截图版 | `git pull` 后 `sudo bash vps/install.sh`（会补装 Playwright/Chromium/字体并重写 service），再 `nano .env` 把 `ENABLE_SCREENSHOT` 改成 `"1"`，`sudo systemctl daemon-reload && sudo systemctl restart douyin-bot` |
 | 更新 yt-dlp | 每次重启自动升级；手动 `.venv/bin/pip install -U yt-dlp` |
 | 小红书/rednote | 不用登录：裸请求撞墙时自动用本机 Playwright/Chromium 加载（截图版已装）。日志 `[xhs] requests 撞登录墙，改用无头浏览器` 是正常流程。可选 `XHS_COOKIES="/opt/douyin-bot/xhs-cookies.txt"` 给仅登录可见内容用 |
-| 清理下载 | 原片不自动删，在 `SAVE_DIR`（默认 `/opt/douyin-bot/downloads`）；`find /opt/douyin-bot/downloads -type f -mtime +7 -delete` 可进 crontab |
+| 清理下载 | 原片不自动删，在 `SAVE_DIR`（默认 `/opt/douyin-bot/downloads`）；已用 oj 的 crontab 每天 4:00 清理：`0 4 * * * find /opt/douyin-bot/downloads -type f ! -name '*.session*' -mtime +7 -delete`。**必须排除 `*.session*`**：Pyrogram 登录文件也在这个目录，删了大文件发送要重新登录 |
 | 前台调试 | `sudo systemctl stop douyin-bot && ./run.sh`（run.sh 自动用 .venv） |
 
 ## 本目录文件
